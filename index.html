@@ -129,6 +129,10 @@
           <h3>Kelola Produk</h3>
           <button class="btn-primary" onclick="openProdukModal()" data-owner-only>+ Tambah Produk</button>
         </div>
+        <div class="pos-toolbar">
+          <input type="text" id="cariProdukTabel" placeholder="Cari nama produk..." oninput="renderProdukTableFiltered()">
+          <select id="filterKategoriProduk" onchange="renderProdukTableFiltered()"></select>
+        </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Nama</th><th>Kategori</th><th>Harga Jual</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
@@ -343,7 +347,7 @@
     <form id="produkForm" class="form-grid">
       <input type="hidden" id="pmId">
       <div class="span-2"><label>Nama Produk</label><input type="text" id="pmNama" required></div>
-      <div><label>Kategori</label><input type="text" id="pmKategori"></div>
+      <div><label>Kategori</label><input type="text" id="pmKategori" list="daftarKategoriSaran" placeholder="Ketik atau pilih kategori"><datalist id="daftarKategoriSaran"></datalist></div>
       <div><label>Satuan</label><input type="text" id="pmSatuan" placeholder="pcs"></div>
       <div><label>Harga Beli</label><input type="number" id="pmHargaBeli" min="0"></div>
       <div><label>Harga Jual</label><input type="number" id="pmHargaJual" min="0" required></div>
