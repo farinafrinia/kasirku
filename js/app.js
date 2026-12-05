@@ -166,7 +166,7 @@ function navigateTo(sectionId) {
   if (navLink) navLink.classList.add('active');
   el('pageTitle').textContent = navLink ? navLink.textContent.trim() : sectionId;
 
-  if (sectionId === 'produk') renderProdukTable();
+  if (sectionId === 'produk') { renderFilterKategoriProduk_(); renderDaftarKategoriSaran_(); renderProdukTableFiltered(); }
   if (sectionId === 'riwayat') loadRiwayat();
   if (sectionId === 'dashboard') loadDashboard();
   if (sectionId === 'pengaturan') renderPengaturanForm();
@@ -193,10 +193,38 @@ function renderKasirSection() {
   renderCart();
 }
 
+// Daftar kategori "sebenarnya" dipakai di seluruh aplikasi: gabungan kategori
+// master (sheet Kategori, kalau pernah ditambahkan lewat kategori.save) DENGAN
+// kategori yang benar-benar tertempel di produk (sheet Produk, kolom Kategori)
+// — supaya kategori baru yang diketik bebas lewat form Tambah/Edit Produk tetap
+// langsung muncul di filter, tanpa perlu didaftarkan manual lebih dulu.
+function daftarKategoriGabungan_() {
+  const set = {};
+  (appState.kategori || []).forEach(function (k) { if (k.Nama_Kategori) set[k.Nama_Kategori] = true; });
+  (appState.produk || []).forEach(function (p) { if (p.Kategori) set[p.Kategori] = true; });
+  return Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'id'); });
+}
 function renderKategoriFilter() {
   const sel = el('filterKategori');
   sel.innerHTML = '<option value="">Semua Kategori</option>' +
-    appState.kategori.map(function (k) { return '<option value="' + k.Nama_Kategori + '">' + k.Nama_Kategori + '</option>'; }).join('');
+    daftarKategoriGabungan_().map(function (k) { return '<option value="' + k + '">' + k + '</option>'; }).join('');
+}
+// Filter kategori di halaman Kelola Produk (selaras dengan daftar yang sama di Kasir)
+function renderFilterKategoriProduk_() {
+  const sel = el('filterKategoriProduk');
+  if (!sel) return;
+  const terpilih = sel.value;
+  sel.innerHTML = '<option value="">Semua Kategori</option>' +
+    daftarKategoriGabungan_().map(function (k) { return '<option value="' + k + '">' + k + '</option>'; }).join('');
+  if (terpilih) sel.value = terpilih;
+}
+// Saran kategori (datalist) di form Tambah/Edit Produk — supaya kasir/owner
+// cenderung memilih kategori yang sudah ada ketimbang mengetik ulang dengan
+// ejaan/kapitalisasi berbeda (mis. "HMSI-BDMA" vs "HMSI BDMA").
+function renderDaftarKategoriSaran_() {
+  const dl = el('daftarKategoriSaran');
+  if (!dl) return;
+  dl.innerHTML = daftarKategoriGabungan_().map(function (k) { return '<option value="' + escAttr_(k) + '">'; }).join('');
 }
 
 function renderProdukGrid(list) {
@@ -380,10 +408,15 @@ async function handleCheckout() {
 // ============================================================
 // PRODUK (Kelola)
 // ============================================================
-function renderProdukTable() {
+function renderProdukTable(list) {
   const isOwner = appState.session.role === 'owner';
   const tbody = el('produkTableBody');
-  tbody.innerHTML = appState.produk.map(function (p) {
+  const data = list || appState.produk;
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Tidak ada produk yang cocok.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(function (p) {
     return '<tr>' +
       '<td>' + p.Nama_Produk + '</td>' +
       '<td>' + (p.Kategori || '-') + '</td>' +
@@ -398,6 +431,18 @@ function renderProdukTable() {
         : '-') + '</td>' +
       '</tr>';
   }).join('');
+}
+// Terapkan kombinasi pencarian nama + filter kategori di halaman Kelola Produk.
+// Dipanggil tiap kali kotak cari/dropdown kategori diubah.
+function renderProdukTableFiltered() {
+  const q = (el('cariProdukTabel').value || '').toLowerCase().trim();
+  const kategori = el('filterKategoriProduk').value;
+  const filtered = appState.produk.filter(function (p) {
+    const cocokNama = !q || p.Nama_Produk.toLowerCase().indexOf(q) > -1;
+    const cocokKategori = !kategori || p.Kategori === kategori;
+    return cocokNama && cocokKategori;
+  });
+  renderProdukTable(filtered);
 }
 
 function openProdukModal(idProduk) {
@@ -434,7 +479,12 @@ async function submitProdukForm(e) {
     const idx = appState.produk.findIndex(function (x) { return x.ID_Produk === saved.ID_Produk; });
     if (idx > -1) appState.produk[idx] = Object.assign({}, appState.produk[idx], saved);
     else appState.produk.push(saved);
-    renderProdukTable();
+    // Kategori baru yang baru saja diketik di form ini bisa langsung muncul
+    // di filter Kasir & Produk tanpa perlu disimpan terpisah (lihat daftarKategoriGabungan_).
+    renderKategoriFilter();
+    renderFilterKategoriProduk_();
+    renderDaftarKategoriSaran_();
+    renderProdukTableFiltered();
     renderProdukGrid(appState.produk);
   } catch (e) { /* toast sudah tampil */ }
 }
@@ -444,7 +494,7 @@ async function toggleProdukStatus(id, aktifkan) {
     await api('produk.setStatus', { id: id, aktif: aktifkan });
     const p = appState.produk.find(function (x) { return x.ID_Produk === id; });
     if (p) p.Status_Aktif = aktifkan;
-    renderProdukTable();
+    renderProdukTableFiltered();
     renderProdukGrid(appState.produk);
   } catch (e) { /* toast sudah tampil */ }
 }
@@ -995,7 +1045,10 @@ async function importProdukCsv(dryRun) {
     if (!dryRun) {
       const produk = await api('produk.list');
       appState.produk = produk;
-      renderProdukTable();
+      renderKategoriFilter();
+      renderFilterKategoriProduk_();
+      renderDaftarKategoriSaran_();
+      renderProdukTableFiltered();
       renderProdukGrid(appState.produk);
       showToast('Import produk selesai', 'success');
     }
