@@ -874,13 +874,20 @@ function blokRowHtml_(b, i, total) {
     ? '<input type="text" value="' + escAttr_(b.text) + '" oninput="ubahBlokTeks(' + i + ',this.value)" ' +
       'placeholder="Tulis teks, bisa pakai {{TOKO_NAMA}} {{FOOTER}} dll" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:0.85rem">'
     : '';
-  return '<div style="border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff">' +
+  return '<div class="blok-row" draggable="true" data-i="' + i + '" ' +
+      'ondragstart="blokDragStart_(event,' + i + ')" ondragover="blokDragOver_(event,' + i + ')" ' +
+      'ondragleave="blokDragLeave_(event)" ondrop="blokDrop_(event,' + i + ')" ondragend="blokDragEnd_(event)" ' +
+      'style="border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-      '<strong style="font-size:0.85rem">' + label + '</strong>' +
+      '<span style="display:flex;align-items:center;gap:8px">' +
+        '<span class="blok-drag-handle" title="Seret untuk urutkan" style="cursor:grab;color:var(--text-muted);font-size:1rem;line-height:1">⠿</span>' +
+        '<strong style="font-size:0.85rem">' + label + '</strong>' +
+      '</span>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + kontrol +
         '<div style="display:flex;gap:4px">' +
           '<button type="button" class="btn-sm btn-sm-outline" onclick="pindahBlok(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
           '<button type="button" class="btn-sm btn-sm-outline" onclick="pindahBlok(' + i + ',1)"' + (i === total - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button type="button" class="btn-sm btn-sm-outline" title="Duplikat baris" onclick="duplikatBlok(' + i + ')">⧉</button>' +
           '<button type="button" class="btn-sm" style="background:#dc2626" onclick="hapusBlok(' + i + ')">✕</button>' +
         '</div>' +
       '</div>' +
@@ -893,6 +900,44 @@ function renderStrukBlocks() {
     ? list.map(function (b, i) { return blokRowHtml_(b, i, list.length); }).join('')
     : '<p style="font-size:0.85rem;color:var(--text-muted)">Belum ada baris. Tambahkan dari daftar di bawah.</p>';
   sinkronkanTemplateDariBlok();
+}
+// ---- Seret-urutkan (drag & drop) baris blok ----
+let _blokDragDariIndex = null;
+function blokDragStart_(ev, i) {
+  _blokDragDariIndex = i;
+  ev.dataTransfer.effectAllowed = 'move';
+  try { ev.dataTransfer.setData('text/plain', String(i)); } catch (e) {}
+  if (ev.currentTarget) ev.currentTarget.classList.add('blok-dragging');
+}
+function blokDragOver_(ev, i) {
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'move';
+  if (ev.currentTarget) ev.currentTarget.classList.add('blok-drop-target');
+}
+function blokDragLeave_(ev) {
+  if (ev.currentTarget) ev.currentTarget.classList.remove('blok-drop-target');
+}
+function blokDrop_(ev, i) {
+  ev.preventDefault();
+  if (ev.currentTarget) ev.currentTarget.classList.remove('blok-drop-target');
+  const dari = _blokDragDariIndex;
+  _blokDragDariIndex = null;
+  if (dari === null || dari === i) return;
+  const arr = appState.strukBlocks;
+  const item = arr.splice(dari, 1)[0];
+  arr.splice(i, 0, item);
+  renderStrukBlocks();
+}
+function blokDragEnd_(ev) {
+  _blokDragDariIndex = null;
+  document.querySelectorAll('#strukBlocks .blok-row').forEach(function (n) {
+    n.classList.remove('blok-dragging', 'blok-drop-target');
+  });
+}
+function duplikatBlok(i) {
+  const salinan = JSON.parse(JSON.stringify(appState.strukBlocks[i]));
+  appState.strukBlocks.splice(i + 1, 0, salinan);
+  renderStrukBlocks();
 }
 function sinkronkanTemplateDariBlok() {
   el('stTemplate').value = Printer.blocksToTemplate(appState.strukBlocks);
