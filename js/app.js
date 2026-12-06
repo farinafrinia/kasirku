@@ -588,6 +588,7 @@ function renderPengaturanForm() {
   el('stLabelCatatan2').value = p.Label_Catatan2 || '';
   perbaruiContohNomorStruk();
   el('stKertas').value = localStorage.getItem('kasirku_kertas') || '58';
+  el('stFontStruk').value = p.Font_Struk || 'courier';
   el('stTemplate').value = p.Template_Struk || Printer.templateDefault;
   renderPanduanTemplate();
   let blocksTersimpan = null;
@@ -711,6 +712,7 @@ function tampilkanPratinjauTemplate(id) {
     const semua = Printer.daftarLibrary(appState.pengaturan);
     const t = semua.find(function (x) { return x.id === id; });
     el('previewTemplateTitle').textContent = 'Pratinjau — ' + (id === '__aktif__' || !t ? 'Template Aktif' : t.nama);
+    el('previewTemplateReceipt').style.fontFamily = Printer.fontStrukCss(appState.pengaturan.Font_Struk);
     el('previewTemplateReceipt').innerHTML = html;
     el('modalPreviewTemplate').classList.add('show');
   } catch (e) {
@@ -739,7 +741,8 @@ function bangunPengaturanPayload_() {
     Template_Struk: el('stTemplate').value,
     Template_Blocks: JSON.stringify(appState.strukBlocks || []),
     Template_Library: JSON.stringify(appState._templateCustom || []),
-    Template_Aktif_Id: appState.pengaturan.Template_Aktif_Id || ''
+    Template_Aktif_Id: appState.pengaturan.Template_Aktif_Id || '',
+    Font_Struk: el('stFontStruk').value || 'courier'
   };
 }
 function perbaruiContohNomorStruk() {
@@ -847,7 +850,8 @@ function pengaturanDariForm_() {
     Alamat: el('stAlamat').value.trim(),
     No_Telepon: el('stTelepon').value.trim(),
     Logo_URL: el('stLogoUrl').value.trim(),
-    Footer_Struk: el('stFooter').value.trim() || 'Terima kasih atas kunjungan Anda'
+    Footer_Struk: el('stFooter').value.trim() || 'Terima kasih atas kunjungan Anda',
+    Font_Struk: el('stFontStruk').value || 'courier'
   };
 }
 function pratinjauStruk() {
@@ -855,6 +859,7 @@ function pratinjauStruk() {
     const toko = pengaturanDariForm_();
     const tpl = el('stTemplate').value;
     const kertas = el('stKertas').value;
+    el('strukPreview').style.fontFamily = Printer.fontStrukCss(toko.Font_Struk);
     el('strukPreview').innerHTML = Printer.renderPreviewHtml(tpl, Printer.contohTrx(), toko, kertas);
     el('strukPreviewWrap').style.display = 'flex';
   } catch (e) {
