@@ -12,6 +12,26 @@ const Printer = (function () {
   const SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
   const CHAR_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
 
+  // ---- Gaya font struk (HANYA berlaku untuk Pratinjau & Dialog Cetak Browser) ----
+  // Cetak langsung via Bluetooth/RawBT mengirim byte ESC/POS mentah — huruf yang
+  // tercetak berasal dari font bitmap bawaan firmware printer, BUKAN font web ini.
+  // Jadi pilihan font di sini tidak berpengaruh ke hasil cetak Bluetooth/RawBT,
+  // hanya ke tampilan di layar (Pratinjau) dan ke printer USB/LAN berdriver yang
+  // dicetak lewat dialog print browser.
+  const FONT_STRUK_MAP = {
+    courier: "'Courier New', Courier, monospace",
+    consolas: "Consolas, Menlo, 'SF Mono', monospace",
+    arial: "Arial, 'Helvetica Neue', sans-serif"
+  };
+  const LABEL_FONT_STRUK = {
+    courier: 'Courier New (monospace klasik)',
+    consolas: 'Consolas / Menlo (monospace modern)',
+    arial: 'Arial (sans-serif modern)'
+  };
+  function fontStrukCss_(key) {
+    return FONT_STRUK_MAP[key] || FONT_STRUK_MAP.courier;
+  }
+
   function isSupported() {
     return 'bluetooth' in navigator;
   }
@@ -725,7 +745,7 @@ const Printer = (function () {
     const isi = renderPreviewHtml(tpl, trx, toko, localStorage.getItem('kasirku_kertas') || '58');
     win.document.write(
       '<html><head><title>Struk</title><style>' +
-      'body{font-family:monospace;font-size:12px;width:280px;margin:0 auto}' +
+      'body{font-family:' + fontStrukCss_(toko.Font_Struk) + ';font-size:12px;width:280px;margin:0 auto}' +
       '</style></head><body>' + isi + '</body></html>'
     );
     win.document.close();
@@ -755,6 +775,7 @@ const Printer = (function () {
     templateDefault: TEMPLATE_DEFAULT,
     panduanTemplate: PANDUAN_TEMPLATE,
     templatePresetDefault, labelKategori: LABEL_KATEGORI,
-    daftarLibrary, templateUntukId
+    daftarLibrary, templateUntukId,
+    fontStrukCss: fontStrukCss_, labelFontStruk: LABEL_FONT_STRUK
   };
 })();
