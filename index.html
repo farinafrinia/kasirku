@@ -220,6 +220,17 @@
           <div><label>Ukuran Kertas Printer</label>
             <select id="stKertas"><option value="58">58 mm</option><option value="80">80 mm</option></select>
           </div>
+          <div><label>Gaya Font Struk</label>
+            <select id="stFontStruk" onchange="pratinjauStruk()">
+              <option value="courier">Courier New (monospace klasik)</option>
+              <option value="consolas">Consolas / Menlo (monospace modern)</option>
+              <option value="arial">Arial (sans-serif modern)</option>
+            </select>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 0">
+              Hanya berlaku untuk Pratinjau di sini &amp; cetak lewat Dialog Browser (printer USB/LAN berdriver).
+              Cetak langsung via Bluetooth/RawBT tetap memakai font bawaan printer thermal — keterbatasan perangkat keras, bukan dari aplikasi ini.
+            </p>
+          </div>
           <div style="align-self:end">
             <button type="button" class="btn-secondary" onclick="hubungkanPrinter()">🔵 Hubungkan Printer Bluetooth</button>
           </div>
