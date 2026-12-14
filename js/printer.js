@@ -416,7 +416,14 @@ const Printer = (function () {
       case 'judul_toko': return [tagGaya_(b) + '{{TOKO_NAMA}}'];
       case 'alamat_toko': return ['{{?TOKO_ALAMAT}}[C]{{TOKO_ALAMAT}}', '{{/TOKO_ALAMAT}}'];
       case 'telepon_toko': return ['{{?TOKO_WA}}[C]{{TOKO_WA}}', '{{/TOKO_WA}}'];
-      case 'teks': return b.text ? [tagGaya_(b) + b.text] : [];
+      case 'teks': {
+        // Teks bebas boleh berisi beberapa baris (Enter/newline) — setiap baris hasil
+        // pisahan diberi ulang tag gaya yang sama (align/tebal/ukuran/sorot), supaya
+        // baris ke-2 dst tidak "lepas" jadi gaya standar begitu saja.
+        if (!b.text) return [];
+        const tag = tagGaya_(b);
+        return String(b.text).split('\n').map(function (baris) { return tag + baris; });
+      }
       case 'garis': return [b.jenis === 'tebal' ? '[=]' : '[-]'];
       case 'spasi': return ['[FEED]'];
       case 'info_transaksi': {
