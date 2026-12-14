@@ -178,7 +178,14 @@ const Printer = (function () {
     // Catatan: "Metode Bayar" sengaja TIDAK ada di info_transaksi (atas) — sesuai
     // permintaan pengguna, baris Bayar ditaruh di bawah, menyatu dengan
     // ringkasan_total (dekat TOTAL), bukan di dekat No. Struk/Tanggal/Kasir.
-    if (type === 'info_transaksi') { b.noStruk = true; b.tanggal = true; b.kasir = true; }
+    // Field tambahan (pelanggan/estimasi/catatan1/catatan2/jumlahItem) & pilihan
+    // bahasa label default OFF/Indonesia, supaya blok lama yang sudah tersimpan
+    // tanpa field ini tampil identik seperti sebelumnya.
+    if (type === 'info_transaksi') {
+      b.noStruk = true; b.tanggal = true; b.kasir = true;
+      b.pelanggan = false; b.estimasi = false; b.catatan1 = false; b.catatan2 = false; b.jumlahItem = false;
+      b.bahasa = 'id';
+    }
     if (type === 'daftar_item') { b.headerKolom = false; b.gayaBaris = 'standar'; }
     if (type === 'ringkasan_total') { b.totalBoxed = false; b.metode = true; b.bayarTunai = true; b.gayaMetode = 'label'; b.gayaTotal = 'besar_tebal'; b.labelTotal = 'total'; }
     return b;
@@ -206,7 +213,7 @@ const Printer = (function () {
   function templatePresetDefault() {
     const T = function (text, opt) { return Object.assign({ type: 'teks', align: 'C', bold: false, size: 'normal', boxed: false, text: text }, opt || {}); };
     const G = function (jenis) { return { type: 'garis', jenis: jenis }; };
-    const INFO = function (opt) { return Object.assign({ type: 'info_transaksi', noStruk: true, tanggal: true, kasir: true }, opt || {}); };
+    const INFO = function (opt) { return Object.assign({ type: 'info_transaksi', noStruk: true, tanggal: true, kasir: true, pelanggan: false, estimasi: false, catatan1: false, catatan2: false, jumlahItem: false, bahasa: 'id' }, opt || {}); };
     const JUDUL = function (opt) { return Object.assign({ type: 'judul_toko', align: 'C', bold: true, size: 'sangat_besar', boxed: false }, opt || {}); };
     const ALAMAT = { type: 'alamat_toko' }, TELP = { type: 'telepon_toko' }, LOGO = { type: 'logo' }, QR = { type: 'qr' }, ITEM = { type: 'daftar_item' };
     const ITEM_HDR = { type: 'daftar_item', headerKolom: true };
@@ -367,6 +374,19 @@ const Printer = (function () {
     besar_tebal: 'Tebal + Besar (bawaan)', sangat_besar: 'Tebal + Sangat Besar'
   };
   const LABEL_LABEL_TOTAL = { total: 'TOTAL', grand_total: 'GRAND TOTAL' };
+  // Label blok "Info Transaksi" — bisa dipilih Indonesia atau Inggris (hanya mengubah
+  // teks label baris ini, bukan data lain di struk seperti Subtotal/Metode Bayar).
+  // Semua label dipadatkan ke lebar 10 karakter supaya tanda ":" tetap sejajar antar baris
+  // (meniru lebar label asli "No. Struk :"/"Tanggal   :"/"Kasir     :").
+  const LABEL_BAHASA_INFO = { id: 'Indonesia', en: 'English' };
+  const LABEL_INFO_ID = {
+    noStruk: 'No. Struk ', tanggal: 'Tanggal   ', kasir: 'Kasir     ',
+    pelanggan: 'Pelanggan ', estimasi: 'Estimasi  ', jumlahItem: 'Jml Item  '
+  };
+  const LABEL_INFO_EN = {
+    noStruk: 'Receipt No', tanggal: 'Date      ', kasir: 'Cashier   ',
+    pelanggan: 'Customer  ', estimasi: 'Est.Finish', jumlahItem: 'Item Qty  '
+  };
   // Gabungkan: template tersimpan milik toko (JSON dari Pengaturan) + 9 preset bawaan.
   function daftarLibrary(pengaturan) {
     let simpanan = [];
@@ -400,10 +420,18 @@ const Printer = (function () {
       case 'garis': return [b.jenis === 'tebal' ? '[=]' : '[-]'];
       case 'spasi': return ['[FEED]'];
       case 'info_transaksi': {
+        const L = b.bahasa === 'en' ? LABEL_INFO_EN : LABEL_INFO_ID;
         const baris = [];
-        if (b.noStruk) baris.push('No. Struk : {{NOTA}}');
-        if (b.tanggal) baris.push('Tanggal   : {{TANGGAL|tgl}} {{JAM}}');
-        if (b.kasir) baris.push('Kasir     : {{KASIR}}');
+        if (b.noStruk) baris.push(L.noStruk + ': {{NOTA}}');
+        if (b.tanggal) baris.push(L.tanggal + ': {{TANGGAL|tgl}} {{JAM}}');
+        if (b.kasir) baris.push(L.kasir + ': {{KASIR}}');
+        if (b.pelanggan) { baris.push('{{?PELANGGAN}}' + L.pelanggan + ': {{PELANGGAN}}'); baris.push('{{/PELANGGAN}}'); }
+        if (b.estimasi) { baris.push('{{?ESTIMASI}}' + L.estimasi + ': {{ESTIMASI}}'); baris.push('{{/ESTIMASI}}'); }
+        if (b.jumlahItem) baris.push(L.jumlahItem + ': {{TOTAL_ITEM}}');
+        // Catatan 1 & 2: labelnya sendiri sudah dinamis (diatur di Pengaturan Toko via
+        // {{LABEL_CATATAN1}}/{{LABEL_CATATAN2}}), jadi tidak ikut terjemahan Indonesia/Inggris.
+        if (b.catatan1) { baris.push('{{?CATATAN1}}[LR]{{LABEL_CATATAN1}}||{{CATATAN1}}'); baris.push('{{/CATATAN1}}'); }
+        if (b.catatan2) { baris.push('{{?CATATAN2}}[LR]{{LABEL_CATATAN2}}||{{CATATAN2}}'); baris.push('{{/CATATAN2}}'); }
         return baris;
       }
       case 'daftar_item': {
@@ -789,6 +817,7 @@ const Printer = (function () {
     templatePresetDefault, labelKategori: LABEL_KATEGORI,
     daftarLibrary, templateUntukId,
     fontStrukCss: fontStrukCss_, labelFontStruk: LABEL_FONT_STRUK,
-    labelGayaTotal: LABEL_GAYA_TOTAL, labelLabelTotal: LABEL_LABEL_TOTAL
+    labelGayaTotal: LABEL_GAYA_TOTAL, labelLabelTotal: LABEL_LABEL_TOTAL,
+    labelBahasaInfo: LABEL_BAHASA_INFO
   };
 })();
