@@ -917,7 +917,12 @@ function blokRowHtml_(b, i, total) {
       selectHtml_('ubahBlokField(' + i + ",'gayaBaris',this.value)", [['standar', 'Gaya Standar (2 baris: nama, lalu qty x harga)'], ['ringkas', 'Gaya Ringkas (1 baris: qty+nama || subtotal)'], ['satuan', 'Gaya Satuan (nama di tengah, lalu qty+satuan X harga, mis. "3.5 Kg X 30.000")']], b.gayaBaris || 'standar');
   }
   if (b.type === 'info_transaksi') {
-    kontrol += [['noStruk', 'No. Struk'], ['tanggal', 'Tanggal'], ['kasir', 'Kasir']].map(function (p) {
+    kontrol += selectHtml_('ubahBlokField(' + i + ",'bahasa',this.value)", Object.keys(Printer.labelBahasaInfo).map(function (k) { return [k, 'Bahasa: ' + Printer.labelBahasaInfo[k]]; }), b.bahasa || 'id');
+    kontrol += [
+      ['noStruk', 'No. Struk'], ['tanggal', 'Tanggal'], ['kasir', 'Kasir'],
+      ['pelanggan', 'Pelanggan'], ['estimasi', 'Estimasi Selesai'], ['jumlahItem', 'Jumlah Item'],
+      ['catatan1', 'Catatan 1'], ['catatan2', 'Catatan 2']
+    ].map(function (p) {
       return '<label style="display:flex;align-items:center;gap:4px;font-size:0.8rem"><input type="checkbox" style="width:auto"' +
         (b[p[0]] ? ' checked' : '') + ' onchange="ubahBlokField(' + i + ",'" + p[0] + "',this.checked)\"> " + p[1] + '</label>';
     }).join('');
