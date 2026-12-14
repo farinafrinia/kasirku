@@ -69,6 +69,10 @@
               <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">Rp0</span></div>
               <div class="cart-total-row" id="cartPajakRow" style="display:none"><span id="cartPajakLabel">Pajak</span><span id="cartPajak">Rp0</span></div>
               <div class="cart-total-row"><span>Total</span><span id="cartTotal">Rp0</span></div>
+              <div id="blokPosKasirNama" style="display:none;margin-bottom:10px">
+                <label style="display:block;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Nama Kasir (transaksi ini)</label>
+                <select id="posKasirNama" onchange="simpanNamaKasirAktif_(this.value)" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px"></select>
+              </div>
               <div style="margin-bottom:10px">
                 <label style="display:block;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Nama Pelanggan (opsional)</label>
                 <input type="text" id="posPelanggan" placeholder="Umum" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px">
@@ -223,6 +227,15 @@
             </div>
             <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 0">
               Isi salah satu/keduanya untuk memunculkan 2 kolom catatan bebas saat checkout (kosongkan untuk menyembunyikannya).
+            </p>
+          </div>
+          <div class="span-2">
+            <label>Daftar Nama Kasir (opsional)</label>
+            <input type="text" id="stDaftarKasir" placeholder="mis. Budi, Siti">
+            <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 0">
+              Pisahkan dengan koma. Isi ini kalau akun "Kasir" dipakai bergantian oleh beberapa orang (mis. suami &amp; istri) —
+              nanti muncul dropdown "Nama Kasir" di panel Kasir supaya tinggal pilih nama sebelum Bayar, tanpa perlu
+              bolak-balik ganti Nama Tampilan di menu Akun. Kosongkan untuk memakai Nama Tampilan akun yang login seperti biasa.
             </p>
           </div>
           <div class="span-2"><label>Footer Struk</label><input type="text" id="stFooter"></div>
