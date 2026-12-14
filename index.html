@@ -111,6 +111,13 @@
                 </p>
               </div>
               <div style="margin-bottom:10px">
+                <label style="display:block;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">No. Struk (opsional — manual/semi-manual)</label>
+                <input type="text" id="posNoStrukManual" placeholder="Kosongkan untuk otomatis" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;text-transform:uppercase">
+                <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 0">
+                  Kosongkan untuk nomor otomatis seperti biasa. Isi untuk memakai nomor sendiri (manual penuh, atau semi-manual — salin nomor otomatis lalu edit sebagian). Harus unik, tidak boleh sama dengan transaksi lain.
+                </p>
+              </div>
+              <div style="margin-bottom:10px">
                 <label style="display:block;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Model Struk</label>
                 <div style="display:flex;gap:6px">
                   <select id="posTemplate" onchange="tampilkanPratinjauTemplate(this.value)" style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:8px"></select>
