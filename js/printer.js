@@ -180,7 +180,7 @@ const Printer = (function () {
     // ringkasan_total (dekat TOTAL), bukan di dekat No. Struk/Tanggal/Kasir.
     if (type === 'info_transaksi') { b.noStruk = true; b.tanggal = true; b.kasir = true; }
     if (type === 'daftar_item') { b.headerKolom = false; b.gayaBaris = 'standar'; }
-    if (type === 'ringkasan_total') { b.totalBoxed = false; b.metode = true; b.bayarTunai = true; b.gayaMetode = 'label'; }
+    if (type === 'ringkasan_total') { b.totalBoxed = false; b.metode = true; b.bayarTunai = true; b.gayaMetode = 'label'; b.gayaTotal = 'besar_tebal'; b.labelTotal = 'total'; }
     return b;
   }
   function blokDefault() {
@@ -210,7 +210,7 @@ const Printer = (function () {
     const JUDUL = function (opt) { return Object.assign({ type: 'judul_toko', align: 'C', bold: true, size: 'sangat_besar', boxed: false }, opt || {}); };
     const ALAMAT = { type: 'alamat_toko' }, TELP = { type: 'telepon_toko' }, LOGO = { type: 'logo' }, QR = { type: 'qr' }, ITEM = { type: 'daftar_item' };
     const ITEM_HDR = { type: 'daftar_item', headerKolom: true };
-    const TOTAL = function (opt) { return Object.assign({ type: 'ringkasan_total', totalBoxed: false, metode: true, bayarTunai: true }, opt || {}); };
+    const TOTAL = function (opt) { return Object.assign({ type: 'ringkasan_total', totalBoxed: false, metode: true, bayarTunai: true, gayaTotal: 'besar_tebal', labelTotal: 'total' }, opt || {}); };
     const FOOTER = function (opt) { return Object.assign({ type: 'footer', align: 'C' }, opt || {}); };
 
     return [
@@ -357,6 +357,16 @@ const Printer = (function () {
     ];
   }
   const LABEL_KATEGORI = { custom: 'Template Saya', cafe: 'Cafe / Resto', toko: 'Toko / Minimarket', laundry: 'Laundry' };
+  // Gaya cetak baris TOTAL — dulu selalu dipaksa [B][H] (tebal + tinggi 2x), sekarang
+  // bisa dipilih bebas lewat Struk Builder. 'besar_tebal' = perilaku lama (bawaan).
+  const GAYA_TOTAL_TAG = {
+    normal: '', tebal: '[B]', besar: '[H]', besar_tebal: '[B][H]', sangat_besar: '[B][2]'
+  };
+  const LABEL_GAYA_TOTAL = {
+    normal: 'Normal', tebal: 'Tebal', besar: 'Besar (tinggi 2x)',
+    besar_tebal: 'Tebal + Besar (bawaan)', sangat_besar: 'Tebal + Sangat Besar'
+  };
+  const LABEL_LABEL_TOTAL = { total: 'TOTAL', grand_total: 'GRAND TOTAL' };
   // Gabungkan: template tersimpan milik toko (JSON dari Pengaturan) + 9 preset bawaan.
   function daftarLibrary(pengaturan) {
     let simpanan = [];
@@ -415,9 +425,11 @@ const Printer = (function () {
         return baris;
       }
       case 'ringkasan_total': {
+        const tagTotal = GAYA_TOTAL_TAG[b.gayaTotal] !== undefined ? GAYA_TOTAL_TAG[b.gayaTotal] : GAYA_TOTAL_TAG.besar_tebal;
+        const labelTotal = b.labelTotal === 'grand_total' ? 'GRAND TOTAL' : 'TOTAL';
         const baris = ['[LR]Subtotal||{{SUBTOTAL|rp}}', '{{?DISKON}}[LR]Diskon||-{{DISKON|rp}}', '{{/DISKON}}',
           '{{?PAJAK}}[LR]Pajak||{{PAJAK|rp}}', '{{/PAJAK}}',
-          '[B][H]' + (b.totalBoxed ? '[BOX]' : '') + '[LR]TOTAL||{{TOTAL|rp}}'];
+          tagTotal + (b.totalBoxed ? '[BOX]' : '') + '[LR]' + labelTotal + '||{{TOTAL|rp}}'];
         // Baris Bayar/Tunai/Kembalian ditaruh DI BAWAH, setelah TOTAL — bukan di atas dekat No. Struk.
         if (b.metode) {
           if (b.gayaMetode === 'kanal') {
@@ -776,6 +788,7 @@ const Printer = (function () {
     panduanTemplate: PANDUAN_TEMPLATE,
     templatePresetDefault, labelKategori: LABEL_KATEGORI,
     daftarLibrary, templateUntukId,
-    fontStrukCss: fontStrukCss_, labelFontStruk: LABEL_FONT_STRUK
+    fontStrukCss: fontStrukCss_, labelFontStruk: LABEL_FONT_STRUK,
+    labelGayaTotal: LABEL_GAYA_TOTAL, labelLabelTotal: LABEL_LABEL_TOTAL
   };
 })();
