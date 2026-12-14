@@ -470,7 +470,7 @@ const Printer = (function () {
     { kode: '[FEED]', ket: 'Beri jarak/baris kosong' },
     { kode: '[CUT]', ket: 'Potong kertas otomatis — wajib ada di baris terakhir template' },
     { kode: '{{TOKO_NAMA}} {{TOKO_ALAMAT}} {{TOKO_WA}}', ket: 'Data toko dari Pengaturan' },
-    { kode: '{{NOTA}} {{TANGGAL|tgl}} {{JAM}} {{KASIR}} {{METODE}}', ket: 'Data transaksi (METODE = Tunai/Non Tunai)' },
+    { kode: '{{NOTA}} {{TANGGAL|tgl}} {{JAM}} {{KASIR}} {{METODE}}', ket: 'Data transaksi (METODE = Tunai/QRIS/Debit/Transfer)' },
     { kode: '{{#ITEM}} ... {{/ITEM}}', ket: 'Diulang untuk setiap barang. Di dalamnya pakai {{NAMA}} {{QTY}} {{HARGA|rp}} {{SUB|rp}}' },
     { kode: '{{?KUNCI}} ... {{/KUNCI}}', ket: 'Baris di dalamnya hanya dicetak bila KUNCI berisi/tidak nol, mis. {{?DISKON}}...{{/DISKON}}' },
     { kode: '{{SUBTOTAL|rp}} {{TOTAL|rp}} {{DISKON|rp}} {{PAJAK|rp}}', ket: 'Angka uang' },
