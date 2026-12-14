@@ -968,9 +968,13 @@ function blokRowHtml_(b, i, total) {
         (b[p[0]] ? ' checked' : '') + ' onchange="ubahBlokField(' + i + ",'" + p[0] + "',this.checked)\"> " + p[1] + '</label>';
     }).join('') + (b.metode ? selectHtml_('ubahBlokField(' + i + ",'gayaMetode',this.value)", [['label', 'Gaya "Metode Bayar: Tunai"'], ['kanal', 'Gaya "Qris / Cash — Rp xxx" (nominal diulang)']], b.gayaMetode || 'label') : '');
   }
+  // Textarea (bukan input satu baris) supaya tombol Enter bisa dipakai bikin baris baru
+  // di dalam satu blok Teks Bebas — tiap baris ikut gaya align/tebal/ukuran yang sama.
   const teksField = b.type === 'teks'
-    ? '<input type="text" value="' + escAttr_(b.text) + '" oninput="ubahBlokTeks(' + i + ',this.value)" ' +
-      'placeholder="Tulis teks, bisa pakai {{TOKO_NAMA}} {{FOOTER}} dll" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:0.85rem">'
+    ? '<textarea oninput="ubahBlokTeks(' + i + ',this.value)" rows="2" ' +
+      'placeholder="Tulis teks, bisa beberapa baris (Enter), bisa pakai {{TOKO_NAMA}} {{FOOTER}} dll" ' +
+      'style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:0.85rem;font-family:inherit;resize:vertical">' +
+      escAttr_(b.text) + '</textarea>'
     : '';
   return '<div class="blok-row" draggable="true" data-i="' + i + '" ' +
       'ondragstart="blokDragStart_(event,' + i + ')" ondragover="blokDragOver_(event,' + i + ')" ' +
