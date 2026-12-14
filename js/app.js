@@ -378,10 +378,12 @@ async function handleCheckout() {
     const pelanggan = el('posPelanggan').value.trim() || undefined;
     const catatan1 = el('posCatatan1').value.trim() || undefined;
     const catatan2 = el('posCatatan2').value.trim() || undefined;
+    const noStrukManual = el('posNoStrukManual').value.trim() || undefined;
     const trx = await api('transaksi.checkout', {
       items: appState.cart, metodeBayar: metodeBayar, diterima: diterima || undefined,
       tanggalManual: tanggalManual, jamManual: jamManual,
-      pelanggan: pelanggan, catatan1: catatan1, catatan2: catatan2
+      pelanggan: pelanggan, catatan1: catatan1, catatan2: catatan2,
+      noStrukManual: noStrukManual
     });
     showToast('✅ Transaksi tersimpan: ' + trx.ID_Transaksi, 'success');
 
@@ -394,6 +396,7 @@ async function handleCheckout() {
     el('posUangDiterima').value = '';
     el('posTanggalManual').value = '';
     el('posJamManual').value = '';
+    el('posNoStrukManual').value = '';
     el('posPelanggan').value = '';
     el('posCatatan1').value = '';
     el('posCatatan2').value = '';
@@ -920,6 +923,8 @@ function blokRowHtml_(b, i, total) {
     }).join('');
   }
   if (b.type === 'ringkasan_total') {
+    kontrol += selectHtml_('ubahBlokField(' + i + ",'labelTotal',this.value)", Object.keys(Printer.labelLabelTotal).map(function (k) { return [k, 'Label: ' + Printer.labelLabelTotal[k]]; }), b.labelTotal || 'total');
+    kontrol += selectHtml_('ubahBlokField(' + i + ",'gayaTotal',this.value)", Object.keys(Printer.labelGayaTotal).map(function (k) { return [k, 'Gaya: ' + Printer.labelGayaTotal[k]]; }), b.gayaTotal || 'besar_tebal');
     kontrol += [['metode', 'Tampilkan Metode Bayar'], ['bayarTunai', 'Tampilkan Tunai & Kembalian'], ['totalBoxed', 'Sorot Baris TOTAL']].map(function (p) {
       return '<label style="display:flex;align-items:center;gap:4px;font-size:0.8rem"><input type="checkbox" style="width:auto"' +
         (b[p[0]] ? ' checked' : '') + ' onchange="ubahBlokField(' + i + ",'" + p[0] + "',this.checked)\"> " + p[1] + '</label>';
