@@ -138,6 +138,7 @@ async function bootApp() {
     renderKasirSection();
     toggleUangTunai();
     toggleCatatanTambahan();
+    renderKasirNamaSelect_();
     navigateTo('kasir');
   } catch (e) { /* toast sudah tampil */ }
 }
@@ -326,6 +327,30 @@ function toggleUangTunai() {
   const inputTgl = el('posTanggalManual');
   if (inputTgl && !inputTgl.max) inputTgl.max = new Date().toISOString().slice(0, 10);
 }
+// Dropdown "Nama Kasir" di panel Kasir — hanya muncul kalau pemilik sudah mengisi
+// "Daftar Nama Kasir" di Pengaturan (dipisah koma). Berguna saat satu akun "Kasir"
+// dipakai bergantian oleh beberapa orang (mis. suami & istri): tinggal pilih nama
+// dari dropdown ini sebelum Bayar, tanpa perlu bolak-balik ganti Nama Tampilan di
+// menu Akun. Pilihan terakhir diingat lewat localStorage supaya tidak perlu pilih
+// ulang tiap transaksi — hanya perlu diganti kalau orangnya memang berbeda.
+function daftarNamaKasir_() {
+  const raw = (appState.pengaturan && appState.pengaturan.Daftar_Kasir) || '';
+  return raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+}
+function renderKasirNamaSelect_() {
+  const blok = el('blokPosKasirNama');
+  const sel = el('posKasirNama');
+  if (!blok || !sel) return;
+  const daftar = daftarNamaKasir_();
+  if (!daftar.length) { blok.style.display = 'none'; sel.innerHTML = ''; return; }
+  blok.style.display = 'block';
+  const terakhir = localStorage.getItem('kasirku_nama_kasir_aktif') || '';
+  sel.innerHTML = daftar.map(function (n) { return '<option value="' + escAttr_(n) + '">' + n + '</option>'; }).join('');
+  sel.value = daftar.indexOf(terakhir) > -1 ? terakhir : daftar[0];
+}
+function simpanNamaKasirAktif_(nama) {
+  localStorage.setItem('kasirku_nama_kasir_aktif', nama || '');
+}
 // Kolom "Catatan Tambahan 1 & 2" hanya muncul di Kasir kalau labelnya sudah diisi
 // pemilik di Pengaturan (mis. "Parfum"/"Catatan" untuk laundry) — toko lain yang
 // tidak butuh tetap bersih tanpa kolom ini.
@@ -379,11 +404,16 @@ async function handleCheckout() {
     const catatan1 = el('posCatatan1').value.trim() || undefined;
     const catatan2 = el('posCatatan2').value.trim() || undefined;
     const noStrukManual = el('posNoStrukManual').value.trim() || undefined;
+    // Nama Kasir hanya dikirim bila dropdown-nya sedang ditampilkan (Daftar Nama Kasir
+    // sudah diisi di Pengaturan) — kalau tidak, biarkan backend pakai Nama Tampilan
+    // akun yang login seperti biasa (perilaku lama, tidak berubah).
+    const kasirBlokTampil = el('blokPosKasirNama') && el('blokPosKasirNama').style.display !== 'none';
+    const kasirNama = kasirBlokTampil ? (el('posKasirNama').value || undefined) : undefined;
     const trx = await api('transaksi.checkout', {
       items: appState.cart, metodeBayar: metodeBayar, diterima: diterima || undefined,
       tanggalManual: tanggalManual, jamManual: jamManual,
       pelanggan: pelanggan, catatan1: catatan1, catatan2: catatan2,
-      noStrukManual: noStrukManual
+      noStrukManual: noStrukManual, kasirNama: kasirNama
     });
     showToast('✅ Transaksi tersimpan: ' + trx.ID_Transaksi, 'success');
 
@@ -589,6 +619,7 @@ function renderPengaturanForm() {
   el('stEstimasiJam').value = p.Estimasi_Selesai_Jam || '';
   el('stLabelCatatan1').value = p.Label_Catatan1 || '';
   el('stLabelCatatan2').value = p.Label_Catatan2 || '';
+  el('stDaftarKasir').value = p.Daftar_Kasir || '';
   perbaruiContohNomorStruk();
   el('stKertas').value = localStorage.getItem('kasirku_kertas') || '58';
   el('stFontStruk').value = p.Font_Struk || 'courier';
@@ -741,6 +772,7 @@ function bangunPengaturanPayload_() {
     Estimasi_Selesai_Jam: el('stEstimasiJam').value.trim(),
     Label_Catatan1: el('stLabelCatatan1').value.trim(),
     Label_Catatan2: el('stLabelCatatan2').value.trim(),
+    Daftar_Kasir: el('stDaftarKasir').value.trim(),
     Template_Struk: el('stTemplate').value,
     Template_Blocks: JSON.stringify(appState.strukBlocks || []),
     Template_Library: JSON.stringify(appState._templateCustom || []),
@@ -767,6 +799,7 @@ async function submitPengaturanForm(e) {
     renderPosTemplateSelect();
     renderCart();
     toggleCatatanTambahan();
+    renderKasirNamaSelect_();
     showToast('Pengaturan toko disimpan', 'success');
   } catch (e) { /* toast sudah tampil */ }
 }
